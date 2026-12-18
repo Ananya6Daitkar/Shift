@@ -1,0 +1,30 @@
+{
+  "name": "shift",
+  "version": "1.0.0",
+  "description": "Contract Fossil Night Shift: checkpointed behavior comparisons with Omega",
+  "private": true,
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "demo": "node src/cli.js demo",
+    "resume": "node src/cli.js resume",
+    "live": "node src/cli.js live",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ananya6Daitkar/Shift.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Ananya6Daitkar/Shift/issues"
+  },
+  "homepage": "https://github.com/Ananya6Daitkar/Shift#readme",
+  "dependencies": {
+    "@future-agi/omega-core": "^1.5.0",
+    "@future-agi/omega-memory": "^1.5.0",
+    "@future-agi/omega-sdk": "^1.5.0"
+  }
+}
