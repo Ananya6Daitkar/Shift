@@ -78,6 +78,8 @@ With Ollama running and the model installed, use `npm run night -- start` from t
 
 The current night command repeats the fixed fixture batch. It proves unattended timing and recovery, but still needs a real repository chore before it is a strong hackathon submission.
 
+After a run, `npm run morning` writes `runs/night-<id>/morning.md` from the saved events and batch reports. `npm run morning -- <night-id>` selects an older run. The report labels the seeded benchmark and does not claim a SonarQube pass or a real repository finding without separate evidence.
+
 ## Hackathon status
 
 Tirion authored the original checkpointed Omega workflow. Codex assisted with research, setup, review, and the local six-hour supervisor. Tirion remains the primary coding tool used for the original agent implementation.

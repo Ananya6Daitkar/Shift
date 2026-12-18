@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { join } from 'node:path';
 import { loadEnvFile } from 'node:process';
+import { fileURLToPath } from 'node:url';
 import { runBatch } from './batch.js';
 import { atomicJson, loadRun, readJson, startRun } from './storage.js';
 import { readTasks } from './tasks.js';
@@ -94,7 +95,7 @@ export function nightStatus(id) {
 }
 
 const [command, id] = process.argv.slice(2);
-if (command) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     if (command === 'status') {
       console.log(JSON.stringify(nightStatus(id), null, 2));

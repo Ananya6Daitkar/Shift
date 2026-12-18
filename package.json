@@ -9,6 +9,7 @@
     "resume": "node src/cli.js resume",
     "live": "node src/cli.js live",
     "night": "node src/night.js",
+    "morning": "node src/morning.js",
     "test": "node --test"
   },
   "repository": {
