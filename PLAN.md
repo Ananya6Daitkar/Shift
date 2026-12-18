@@ -10,3 +10,11 @@ Chore: inspect a proposed JavaScript/TypeScript change overnight for an undocume
 6. Keep a SonarQube Cloud connection and passing main quality gate as the submission gate. Do not claim it passes until the live project confirms it.
 
 Implementation must use Tirion as the primary coding tool for hackathon eligibility. If Tirion is unavailable, setup and research can proceed, but a Codex-authored implementation must be disclosed and should not be presented as satisfying that requirement.
+
+## Local-model submission plan (December 18)
+
+1. Use local Ollama with `ollama:qwen3:1.7b`. Keep cloud provider keys out of the project. Run only while Ollama is available; a missing local model is an error.
+2. Have Tirion extend the workflow to inspect an actual change in this public repository and implement a nightly entry point based on the cookbook 41 pattern. Run one bounded cycle per hour across at least six real hours, using the local model.
+3. Keep true timestamps in `runs/`, include each agent action and checkpoint, and resume from the last saved step. Do not fabricate or stretch evidence. Commit only reviewed, sanitized evidence after the six-hour run.
+4. Connect the public repo to SonarQube Cloud Free, keep its event gate unchanged, and fix issues until `main` passes. Reauthorizing its GitHub app requires the repository permission screen to be reviewed again.
+5. Record a real three-minute-or-less demo showing Tirion, Omega agents, and a process kill and resume. Complete registration and feedback, then submit the repo, SonarQube project, log, and video before December 23, 11:59 PM IST.

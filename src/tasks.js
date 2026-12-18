@@ -41,6 +41,7 @@ export function contextFor({ fixture, samples }) {
     baseline: baseline.toString(),
     candidate: candidates.get(fixture).toString(),
     samples,
+    expectedBySample: Object.fromEntries(samples.map(value => [value, baseline(value)])),
   };
 }
 

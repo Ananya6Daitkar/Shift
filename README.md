@@ -64,7 +64,7 @@ Raw runs and `.omega/` are ignored. Checkpoints may contain prompts, sample data
 
 ## Optional live model
 
-Set `OMEGA_LIVE_MODEL` to a tool-capable `vendor:model` and supply the matching provider credential in the environment or a private `.env` using `.env.example` as a guide. For example, `openai:gpt-4o-mini` requires `OPENAI_API_KEY`. Do not put credentials in the model name or manifest.
+For a local run without API charges, start Ollama, pull the tool-capable `qwen3:1.7b` model, and set `OMEGA_LIVE_MODEL=ollama:qwen3:1.7b` in a private `.env` using `.env.example` as a guide. A first smoke test abstained on the seeded regression; after a prompt change, Scout selected the right contract, but the disk filled before Verifier could finish. Mistral returned invalid contract content in a separate smoke test. A complete successful local run is still required. Local inference uses your computer's memory, power and disk space. Do not put credentials in the model name or manifest.
 
 ```sh
 npm run live -- fixtures/tasks.json
@@ -72,8 +72,14 @@ npm run live -- fixtures/tasks.json
 
 Live mode uses Omega's `createLiveModel` with a five-call budget shared by both agents per task attempt. This is not a cost cap across restarts. It sends fixture context and tool data to the provider; use only approved data. Missing configuration is an error, not a silent switch to scripted behavior. A live resume needs the original provider's credentials again. `demo` always selects scripted providers.
 
+## Six-hour local run
+
+With Ollama running and the model installed, use `npm run night -- start` from the checkout. It runs the two-agent live batch at the start and every 30 minutes through the six-hour mark. The command must remain alive on this Mac; on macOS, `caffeinate -i npm run night -- start` prevents idle sleep while it runs. Keep the Mac powered and connected. `npm run night -- status` shows the current night ID, cycle and log. If the process stops, `npm run night -- resume` uses the saved run ID and Omega checkpoint. A failed cycle stops the process and must be resumed after fixing its cause. The real log is `runs/night-<id>/events.jsonl`; each cycle also has its own `runs/<run-id>/events.jsonl` and report. Do not edit timestamps or claim a complete night before `night.completed` records at least six real hours. Raw logs remain ignored until reviewed for secrets and copied into `runs/evidence/`.
+
+The current night command repeats the fixed fixture batch. It proves unattended timing and recovery, but still needs a real repository chore before it is a strong hackathon submission.
+
 ## Hackathon status
 
-Tirion authored the implementation. Codex assisted with research, setup, and review.
+Tirion authored the original checkpointed Omega workflow. Codex assisted with research, setup, review, and the local six-hour supervisor. Tirion remains the primary coding tool used for the original agent implementation.
 
-This MVP runs a finite batch on demand. It does not schedule nightly jobs, inspect arbitrary Git revisions, repair code, or demonstrate six hours of autonomous operation. A **genuine six-hour live run** with time-stamped evidence and a **passing SonarQube Cloud quality gate on `main`** are separate outstanding hackathon requirements. Neither is established by local tests or the scripted demo.
+This MVP includes an on-demand batch and a local six-hour supervisor. It does not inspect arbitrary Git revisions or repair code. A **genuine six-hour unattended run** with time-stamped evidence and a **passing SonarQube Cloud quality gate on `main`** remain outstanding hackathon requirements. Neither is established by local tests or the scripted demo.
