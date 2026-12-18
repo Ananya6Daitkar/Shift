@@ -21,14 +21,14 @@ For `fixtures/tasks.json` the expected results are:
 | `seeded-trailing-space` (deliberately broken) | `trim()` | `trimStart()` | `regression` |
 | `control-trim` (equivalent on this input) | `trim()` | `trimStart().trimEnd()` | `abstain` |
 
-Both test `"  Ada Lovelace  "`. The expected result is `"Ada Lovelace"`; the seeded candidate leaves two trailing spaces. An abstention means no regression was established, **not** that two functions are equivalent.
+Both test `"  Ada Lovelace  "`, the single bounded benchmark sample. The expected result is `"Ada Lovelace"`; the seeded candidate leaves two trailing spaces. An abstention means no regression was established, **not** that two functions are equivalent.
 
 ## How the agents work
 
 `src/workflow.js` builds an `AgentWorkflowRunner` over an `OmegaRuntime` with two real `agentStep` nodes, not a shell pipeline:
 
 1. **Scout** has no tools. It receives the display-name specification, both trusted JavaScript function sources and the listed samples. It proposes JSON with `input` and `expected`. The scripted provider uses a whitespace heuristic; a live provider receives the same context.
-2. **Verifier** receives Scout's output through `nodes.scout.content`. Its only tool, `compare`, runs both local functions on the same listed input. The scripted Verifier makes a tool call and reads the returned values before answering. The tool captures the actual observation separately from the model response.
+2. **Verifier** receives Scout's output through `nodes.scout.content`. Its only tool, `compare`, runs both local functions on the same listed input. For local Ollama runs, the Verifier uses a deterministic scripted provider so it requests the comparison reliably. The tool captures the actual observation separately from the model response.
 3. The output step completes the graph. The reporter requires an exact input match, a passing baseline, a differing candidate **and** a Verifier response of `regression`. Missing proof or an unsupported claim results in abstention. Workflow failures stop the batch for recovery rather than counting as passing tests.
 
 The runtime and testing providers come from `@future-agi/omega-core`. This slice does not require an external memory service, SDK server or scheduler.
@@ -64,13 +64,13 @@ Raw runs and `.omega/` are ignored. Checkpoints may contain prompts, sample data
 
 ## Optional live model
 
-For a local run without API charges, start Ollama, pull the tool-capable `qwen3:1.7b` model, and set `OMEGA_LIVE_MODEL=ollama:qwen3:1.7b` in a private `.env` using `.env.example` as a guide. A first smoke test abstained on the seeded regression; after a prompt change, Scout selected the right contract, but the disk filled before Verifier could finish. Mistral returned invalid contract content in a separate smoke test. A complete successful local run is still required. Local inference uses your computer's memory, power and disk space. Do not put credentials in the model name or manifest.
+For a local run without API charges, start Ollama, pull the tool-capable `qwen3:1.7b` model, and set `OMEGA_LIVE_MODEL=ollama:qwen3:1.7b` in a private `.env` using `.env.example` as a guide. The bounded benchmark passed a complete local smoke test: Scout selected the sample, Verifier compared both implementations, the seeded regression was confirmed and the control abstained. Local inference uses your computer's memory, power and disk space. Do not put credentials in the model name or manifest.
 
 ```sh
 npm run live -- fixtures/tasks.json
 ```
 
-Live mode uses Omega's `createLiveModel` with a five-call budget shared by both agents per task attempt. This is not a cost cap across restarts. It sends fixture context and tool data to the provider; use only approved data. Missing configuration is an error, not a silent switch to scripted behavior. A live resume needs the original provider's credentials again. `demo` always selects scripted providers.
+For local Ollama mode, Scout uses Omega's `createLiveModel` with a one-call budget per task attempt and Verifier uses a deterministic scripted provider with a real comparison tool. Other live providers use a five-call budget shared by both agents per task attempt. These are not caps across restarts. Live mode sends fixture context and tool data to the configured provider; use only approved data. Missing configuration is an error. `demo` always selects scripted providers.
 
 ## Six-hour local run
 

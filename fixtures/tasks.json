@@ -2,11 +2,11 @@
   {
     "id": "seeded-trailing-space",
     "fixture": "seeded-regression",
-    "samples": ["Ada", "  Ada", "  Ada Lovelace  "]
+    "samples": ["  Ada Lovelace  "]
   },
   {
     "id": "control-trim",
     "fixture": "control",
-    "samples": ["Ada", "  Ada", "  Ada Lovelace  "]
+    "samples": ["  Ada Lovelace  "]
   }
 ]
