@@ -28,7 +28,9 @@ function save(state) { atomicJson(statePath(state.id), state); }
 function load(id) {
   const selected = id ?? readJson(LATEST).id;
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(selected)) throw new Error('Invalid night ID');
-  return readJson(statePath(selected));
+  const state = readJson(statePath(selected));
+  if (state.id !== selected) throw new Error('Night state ID does not match its directory');
+  return state;
 }
 
 export function nextCycleAt(startedAt, cycle) {

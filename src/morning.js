@@ -31,6 +31,9 @@ export function morningReport(id) {
     '',
   ];
   for (const event of completed) {
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(event.runId)) {
+      throw new Error('Invalid batch ID in night log');
+    }
     const report = readJson(join('runs', event.runId, 'report.json'));
     lines.push(`### Cycle ${event.cycle + 1} at ${event.timestamp}`);
     lines.push('');
@@ -55,7 +58,7 @@ if (process.argv[1]?.endsWith('/morning.js')) {
     const state = nightStatus(id);
     const path = join('runs', `night-${state.id}`, 'morning.md');
     writeFileSync(path, morningReport(id), { mode: 0o600 });
-    console.log(path);
+    console.log('Morning report saved.');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -15,5 +15,5 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '>=22.18.0 <23'
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm test
