@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nightStatus } from './night.js';
@@ -21,6 +22,7 @@ function records(path) {
 function dossier(id) {
   const state = nightStatus(id);
   const events = records(state.log);
+  const logHash = createHash('sha256').update(readFileSync(state.log)).digest('hex');
   const completed = new Map(events.filter(event => event.kind === 'cycle.completed')
     .map(event => [event.cycle, event]));
   const failed = events.filter(event => event.kind === 'cycle.failed');
@@ -36,11 +38,11 @@ function dossier(id) {
   });
   const replay = cycles.flatMap(cycle => cycle.tasks).find(task =>
     task.outcomeId === 'regression' && task.evidence)?.evidence;
-  return { state, cycles, failed, sixHours, elapsed, replay };
+  return { state, cycles, failed, sixHours, elapsed, replay, logHash };
 }
 
 export function morningReport(id) {
-  const { state, cycles, failed, sixHours, elapsed, replay } = dossier(id);
+  const { state, cycles, failed, sixHours, elapsed, replay, logHash } = dossier(id);
   const lines = [
     '# THE DAWN CASE FILE',
     '### Contract Fossil · Night Shift field report',
@@ -49,6 +51,7 @@ export function morningReport(id) {
     `**Watch:** ${clock(state.startedAt)} → ${state.completedAt ? clock(state.completedAt) : 'stopped or still running'} (IST)`,
     `**Evidence:** ${cycles.length}/13 scheduled cycles completed · ${failed.length} logged failures · ${state.model}`,
     `**Case number:** \`${state.id}\``,
+    `**Log fingerprint (SHA-256):** \`${logHash}\``,
     '',
     '> A tiny behavior change left a visible trace. This is a deliberately seeded benchmark, not a newly discovered production bug.',
     '',
@@ -78,6 +81,7 @@ export function morningReport(id) {
     lines.push('');
   }
   lines.push('## Needs you before submission', '',
+    '- Recheck this report against the log fingerprint before sharing; the fingerprint detects changes to the night log, but is not a signature.',
     '- Check the current SonarQube Cloud main quality gate: https://sonarcloud.io/summary/overall?id=Ananya6Daitkar_Shift&branch=main',
     '- Add a real repository chore or present this clearly as a seeded benchmark.',
     '- Review raw logs for private data before publishing evidence.',
@@ -87,7 +91,7 @@ export function morningReport(id) {
 }
 
 export function morningHtml(id) {
-  const { state, cycles, sixHours, replay } = dossier(id);
+  const { state, cycles, sixHours, replay, logHash } = dossier(id);
   const replayCards = replay ? [
     ['THE INPUT', replay.input], ['BASELINE PASSED', replay.baseline],
     ['CANDIDATE DIVERGED', replay.candidate],
@@ -96,7 +100,7 @@ export function morningHtml(id) {
   const rows = cycles.map(cycle => `<tr><td>${cycle.cycle + 1}</td><td>${escapeHtml(clock(cycle.timestamp))}</td><td>${escapeHtml(cycle.tasks.map(task => `${task.taskId}: ${task.outcomeId}`).join(' · '))}</td><td>${escapeHtml(cycle.runId.slice(0, 8))}</td></tr>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Dawn Case File</title><style>
 :root{color-scheme:dark;font-family:ui-sans-serif,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:#0c1323;color:#e8eefb}main{max-width:1040px;margin:auto;padding:clamp(22px,5vw,70px)}header{border-top:5px solid #efad61;padding-top:22px}small,.eyebrow{letter-spacing:.18em;text-transform:uppercase;color:#efad61;font-size:.74rem}h1{font-family:Georgia,serif;font-size:clamp(3rem,9vw,6rem);line-height:.94;margin:18px 0}h2{font-family:Georgia,serif;font-size:2rem;margin:0 0 20px}p{line-height:1.6;color:#c8d5eb}.status{display:inline-block;border:1px solid #efad61;border-radius:100px;padding:9px 16px;color:#ffcd92;font-weight:700}section{margin:55px 0;padding-top:24px;border-top:1px solid #34425d}.meta{display:flex;gap:18px;flex-wrap:wrap;color:#aabbd6}.replay{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.replay div{background:#17243a;border:1px solid #33415d;border-radius:12px;padding:20px;min-width:0}.replay code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px;font-size:1.05rem;color:#fff}table{border-collapse:collapse;width:100%;font-size:.88rem}td,th{text-align:left;border-bottom:1px solid #34425d;padding:12px 8px}th{color:#efad61}a{color:#ffd29c}aside{background:#18253b;border-left:4px solid #efad61;padding:20px;border-radius:0 12px 12px 0}li{margin:10px 0;line-height:1.5}footer{color:#91a4c2;font-size:.8rem;margin-top:55px}@media(max-width:650px){.replay{grid-template-columns:1fr}table{font-size:.72rem}td,th{padding:9px 4px}}
-</style></head><body><main><header><div class="eyebrow">Contract Fossil / Night Shift / Evidence edition</div><h1>The Dawn<br>Case File</h1><span class="status">${sixHours ? 'SIX-HOUR BENCHMARK COMPLETED' : 'SIX-HOUR COMPLETION NOT ESTABLISHED'}</span><p>A deliberately seeded behavior change, examined by two Omega agents. Benchmark evidence, not a production discovery.</p><div class="meta"><span>${escapeHtml(clock(state.startedAt))} → ${state.completedAt ? escapeHtml(clock(state.completedAt)) : 'stopped or running'}</span><span>${cycles.length}/13 cycles</span><span>${escapeHtml(state.model)}</span></div></header><section><h2>01 / The fingerprint</h2><div class="replay">${replayCards}</div><p>The baseline and candidate ran on the same exact input. A local tool receipt backs the result.</p></section><section><h2>02 / The night watch</h2><table><thead><tr><th>#</th><th>Completed (IST)</th><th>Agent verdicts</th><th>Run ID</th></tr></thead><tbody>${rows}</tbody></table></section><section><h2>03 / The honest verdict</h2><aside><p>${sixHours ? 'All 13 scheduled cycles and the completion event are present after six real hours.' : 'The saved evidence does not establish six completed hours.'} Timestamps do not establish whether a person interacted with the computer.</p><p>Check the <a href="https://sonarcloud.io/summary/overall?id=Ananya6Daitkar_Shift&amp;branch=main">current SonarQube gate</a> separately. A real repository finding, demo video and submission review remain human work.</p></aside></section><footer>Case ${escapeHtml(state.id)} · Generated from saved events and reports. No dialogue, timestamps or findings invented.</footer></main></body></html>`;
+</style></head><body><main><header><div class="eyebrow">Contract Fossil / Night Shift / Evidence edition</div><h1>The Dawn<br>Case File</h1><span class="status">${sixHours ? 'SIX-HOUR BENCHMARK COMPLETED' : 'SIX-HOUR COMPLETION NOT ESTABLISHED'}</span><p>A deliberately seeded behavior change, examined by two Omega agents. Benchmark evidence, not a production discovery.</p><div class="meta"><span>${escapeHtml(clock(state.startedAt))} → ${state.completedAt ? escapeHtml(clock(state.completedAt)) : 'stopped or running'}</span><span>${cycles.length}/13 cycles</span><span>${escapeHtml(state.model)}</span></div></header><section><h2>01 / The fingerprint</h2><div class="replay">${replayCards}</div><p>The baseline and candidate ran on the same exact input. A local tool receipt backs the result.</p></section><section><h2>02 / The night watch</h2><table><thead><tr><th>#</th><th>Completed (IST)</th><th>Agent verdicts</th><th>Run ID</th></tr></thead><tbody>${rows}</tbody></table></section><section><h2>03 / The honest verdict</h2><aside><p>${sixHours ? 'All 13 scheduled cycles and the completion event are present after six real hours.' : 'The saved evidence does not establish six completed hours.'} Timestamps do not establish whether a person interacted with the computer.</p><p>Check the <a href="https://sonarcloud.io/summary/overall?id=Ananya6Daitkar_Shift&amp;branch=main">current SonarQube gate</a> separately. A real repository finding, demo video and submission review remain human work.</p></aside></section><footer>Case ${escapeHtml(state.id)} · Night log SHA-256 ${logHash} · Generated from saved events and reports. No dialogue, timestamps or findings invented.</footer></main></body></html>`;
 }
 
 export function saveMorningReport(id) {

@@ -26,6 +26,7 @@ test('night start persists a six-hour local schedule and refuses a second start'
     assert.match(readFileSync(stored.log, 'utf8'), /"kind":"night.started"/);
     assert.match(morningReport(state.id), /Six-hour completion not established/);
     assert.match(morningReport(state.id), /deliberately seeded benchmark/);
+    assert.match(morningReport(state.id), /Log fingerprint \(SHA-256\):/);
     assert.match(morningHtml(state.id), /SIX-HOUR COMPLETION NOT ESTABLISHED/);
     saveMorningReport(state.id);
     assert.match(readFileSync(join('runs', `night-${state.id}`, 'morning.html'), 'utf8'), /The Dawn Case File/);
