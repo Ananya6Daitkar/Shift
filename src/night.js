@@ -37,10 +37,13 @@ export function nextCycleAt(startedAt, cycle) {
   return Date.parse(startedAt) + cycle * INTERVAL_MS;
 }
 
-export function startNight() {
+export function startNight({ replaceUnfinished = false } = {}) {
   if (existsSync(LATEST)) {
     const prior = load();
-    if (!prior.completedAt) throw new Error(`Night ${prior.id} is unfinished; use resume instead of start.`);
+    if (!prior.completedAt) {
+      if (!replaceUnfinished) throw new Error(`Night ${prior.id} is unfinished; use resume or start-fresh.`);
+      log(prior, 'night.abandoned', { reason: 'Fresh run requested after an incomplete run' });
+    }
   }
   if (existsSync('.env')) loadEnvFile();
   const model = process.env.OMEGA_LIVE_MODEL?.trim();
@@ -59,7 +62,8 @@ export function startNight() {
 
 export async function runNight(state) {
   if (state.completedAt) return state;
-  log(state, 'night.resumed', { nextCycle: state.nextCycle, currentRunId: state.currentRunId });
+  log(state, state.nextCycle === 0 && !state.currentRunId ? 'night.running' : 'night.resumed',
+    { nextCycle: state.nextCycle, currentRunId: state.currentRunId });
   // Thirteen real cycles: at start, every 30 minutes, and at the six-hour mark.
   while (state.nextCycle <= DURATION_MS / INTERVAL_MS) {
     const dueAt = nextCycleAt(state.startedAt, state.nextCycle);
@@ -96,18 +100,37 @@ export function nightStatus(id) {
   return { ...state, events, log: nightLog(state.id) };
 }
 
+function localDate(instant) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date(instant));
+}
+
+export function launchNight(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Expected an India-local date');
+  const scheduledAt = Date.parse(`${date}T22:00:00+05:30`);
+  if (Date.now() < scheduledAt) throw new Error('The 10 PM India start time has not arrived');
+  const prior = existsSync(LATEST) ? load() : null;
+  if (prior && Date.parse(prior.startedAt) >= scheduledAt && localDate(prior.startedAt) === date) return prior;
+  if (localDate(new Date()) !== date) throw new Error('Scheduled start date has passed without a run');
+  return startNight({ replaceUnfinished: true });
+}
+
 const [command, id] = process.argv.slice(2);
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     if (command === 'status') {
       console.log(JSON.stringify(nightStatus(id), null, 2));
-    } else if (command === 'start' || command === 'resume') {
-      const state = command === 'start' ? startNight() : load(id);
+    } else if (command === 'start' || command === 'start-fresh' || command === 'resume' || command === 'launch') {
+      const state = command === 'resume' ? load(id) : command === 'launch' ? launchNight(id)
+        : startNight({ replaceUnfinished: command === 'start-fresh' });
       console.log(`Night ${state.id}; log ${nightLog(state.id)}`);
       await runNight(state);
+      const { saveMorningReport } = await import('./morning.js');
+      saveMorningReport(state.id);
       console.log(`Completed ${state.id} at ${state.completedAt}`);
     } else {
-      throw new Error('Usage: node src/night.js start|resume|status [night-id]');
+      throw new Error('Usage: node src/night.js start|start-fresh|resume|status [night-id] or launch <YYYY-MM-DD>');
     }
   } catch (error) {
     console.error(error.message);

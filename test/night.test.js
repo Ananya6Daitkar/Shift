@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { nextCycleAt, nightStatus, startNight } from '../src/night.js';
-import { morningReport } from '../src/morning.js';
+import { launchNight, nextCycleAt, nightStatus, startNight } from '../src/night.js';
+import { morningHtml, morningReport, saveMorningReport } from '../src/morning.js';
 
 test('night start persists a six-hour local schedule and refuses a second start', () => {
   const oldCwd = process.cwd();
@@ -24,9 +24,16 @@ test('night start persists a six-hour local schedule and refuses a second start'
     assert.equal(stored.currentRunId, null);
     assert.equal(nextCycleAt(state.startedAt, 12) - nextCycleAt(state.startedAt, 0), 6 * 60 * 60 * 1000);
     assert.match(readFileSync(stored.log, 'utf8'), /"kind":"night.started"/);
-    assert.match(morningReport(state.id), /Six-hour status: \*\*Not established\*\*/);
-    assert.match(morningReport(state.id), /deliberately seeded fixture benchmark/);
+    assert.match(morningReport(state.id), /Six-hour completion not established/);
+    assert.match(morningReport(state.id), /deliberately seeded benchmark/);
+    assert.match(morningHtml(state.id), /SIX-HOUR COMPLETION NOT ESTABLISHED/);
+    saveMorningReport(state.id);
+    assert.match(readFileSync(join('runs', `night-${state.id}`, 'morning.html'), 'utf8'), /The Dawn Case File/);
     assert.throws(() => startNight(), /unfinished/);
+    const fresh = startNight({ replaceUnfinished: true });
+    assert.notEqual(fresh.id, state.id);
+    assert.throws(() => launchNight('2020-01-01'), /Scheduled start date has passed/);
+    assert.match(readFileSync(stored.log, 'utf8'), /"kind":"night.abandoned"/);
   } finally {
     process.chdir(oldCwd);
     if (oldModel === undefined) delete process.env.OMEGA_LIVE_MODEL;

@@ -78,7 +78,7 @@ With Ollama running and the model installed, use `npm run night -- start` from t
 
 The current night command repeats the fixed fixture batch. It proves unattended timing and recovery, but still needs a real repository chore before it is a strong hackathon submission.
 
-After a run, `npm run morning` writes `runs/night-<id>/morning.md` from the saved events and batch reports. `npm run morning -- <night-id>` selects an older run. The report labels the seeded benchmark and does not claim a SonarQube pass or a real repository finding without separate evidence.
+After a completed run, the supervisor writes `runs/night-<id>/morning.md` and a shareable `morning.html` from saved events and batch reports. `npm run morning -- <night-id>` regenerates both for any run, including an incomplete one. The Dawn Case File presents a same-input replay, a cycle-by-cycle watch, an honest six-hour verdict and a human-review list. It labels the seeded benchmark and does not claim a current SonarQube pass or a real repository finding without separate evidence. If an earlier run stopped with a long gap, `npm run night -- start-fresh` records its abandonment and starts a separate six-hour case; do not stitch logs from two nights.
 
 ## Hackathon status
 
