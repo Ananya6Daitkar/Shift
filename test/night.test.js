@@ -35,6 +35,7 @@ test('night start persists a six-hour local schedule and refuses a second start'
     assert.notEqual(fresh.id, state.id);
     assert.throws(() => launchNight('2020-01-01'), /Scheduled start date has passed/);
     assert.match(readFileSync(stored.log, 'utf8'), /"kind":"night.abandoned"/);
+    assert.match(morningReport(state.id), /→ abandoned \(IST\)/);
   } finally {
     process.chdir(oldCwd);
     if (oldModel === undefined) delete process.env.OMEGA_LIVE_MODEL;
